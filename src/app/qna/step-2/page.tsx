@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { AlertCircle } from 'lucide-react';
 import { useProjectStore } from '@/lib/store/projectStore';
 import { useValidationStore } from '@/lib/store/validationStore';
 import { validateStep2 } from '@/lib/validation/stepValidation';
@@ -32,7 +34,7 @@ const DATABASES = ['PostgreSQL', 'MongoDB', 'Redis', 'MySQL', 'None'];
 export default function Step2Page() {
   const router = useRouter();
   const { project, updateStack } = useProjectStore();
-  const setStepError = useValidationStore((state) => state.setStepError);
+  const { setStepStatus, invalidateDependentSteps } = useValidationStore();
   
   const [stackType, setStackType] = useState<string>(project.stack.type);
   const [architecture, setArchitecture] = useState<string>(project.stack.architecture);
@@ -44,6 +46,32 @@ export default function Step2Page() {
   );
   const [database, setDatabase] = useState<string>(project.stack.database.type || 'None');
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [showErrorAlert, setShowErrorAlert] = useState(false);
+
+  const handleStackTypeChange = (type: string) => {
+    setStackType(type);
+    invalidateDependentSteps(2); // Mark steps 3-7 as warning
+  };
+
+  const handleArchitectureChange = (arch: string) => {
+    setArchitecture(arch);
+    invalidateDependentSteps(2); // Mark steps 3-7 as warning
+  };
+
+  const handleFrontendFrameworkChange = (fw: string) => {
+    setFrontendFramework(fw);
+    invalidateDependentSteps(2); // Mark steps 3-7 as warning
+  };
+
+  const handleBackendFrameworkChange = (fw: string) => {
+    setBackendFramework(fw);
+    invalidateDependentSteps(2); // Mark steps 3-7 as warning
+  };
+
+  const handleDatabaseChange = (db: string) => {
+    setDatabase(db);
+    invalidateDependentSteps(2); // Mark steps 3-7 as warning
+  };
 
   const handleNext = () => {
     const validation = validateStep2(stackType, architecture, frontendFramework, backendFramework);
@@ -54,15 +82,14 @@ export default function Step2Page() {
         errorMap[err.field] = err.message;
       });
       setErrors(errorMap);
-      setStepError(2, true);
-
-      const errorMessages = validation.errors.map((e) => e.message).join('\n');
-      alert(`Please fix the following errors:\n\n${errorMessages}`);
+      setShowErrorAlert(true);
+      setStepStatus(2, 'invalid');
       return;
     }
 
-    setStepError(2, false);
+    setStepStatus(2, 'valid');
     setErrors({});
+    setShowErrorAlert(false);
 
     updateStack({
       type: stackType as 'frontend' | 'backend' | 'fullstack',
@@ -86,6 +113,21 @@ export default function Step2Page() {
 
   return (
     <div className="space-y-6">
+      {/* Error Alert */}
+      {showErrorAlert && (
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Validation Errors</AlertTitle>
+          <AlertDescription>
+            <ul className="mt-2 ml-2 list-disc space-y-1">
+              {Object.values(errors).map((error, index) => (
+                <li key={index}>{error}</li>
+              ))}
+            </ul>
+          </AlertDescription>
+        </Alert>
+      )}
+
       <Card>
         <CardHeader>
           <CardTitle>Technologies Stack</CardTitle>
@@ -98,10 +140,7 @@ export default function Step2Page() {
               {STACK_TYPES.map((type) => (
                 <button
                   key={type.id}
-                  onClick={() => {
-                    setStackType(type.id);
-                    setErrors({});
-                  }}
+                  onClick={() => handleStackTypeChange(type.id)}
                   className={`p-3 rounded border-2 transition ${
                     stackType === type.id
                       ? 'border-blue-500 bg-blue-50'
@@ -121,10 +160,7 @@ export default function Step2Page() {
               {ARCHITECTURES.map((arch) => (
                 <button
                   key={arch.id}
-                  onClick={() => {
-                    setArchitecture(arch.id);
-                    setErrors({});
-                  }}
+                  onClick={() => handleArchitectureChange(arch.id)}
                   className={`p-3 rounded border-2 transition ${
                     architecture === arch.id
                       ? 'border-blue-500 bg-blue-50'
@@ -146,10 +182,7 @@ export default function Step2Page() {
               <select
                 id="frontend-framework"
                 value={frontendFramework}
-                onChange={(e) => {
-                  setFrontendFramework(e.target.value);
-                  setErrors({});
-                }}
+                onChange={(e) => handleFrontendFrameworkChange(e.target.value)}
                 className="w-full px-3 py-2 border rounded-md border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
                 <option value="">Select a framework...</option>
@@ -171,10 +204,7 @@ export default function Step2Page() {
               <select
                 id="backend-framework"
                 value={backendFramework}
-                onChange={(e) => {
-                  setBackendFramework(e.target.value);
-                  setErrors({});
-                }}
+                onChange={(e) => handleBackendFrameworkChange(e.target.value)}
                 className="w-full px-3 py-2 border rounded-md border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
                 <option value="">Select a framework...</option>
@@ -195,10 +225,7 @@ export default function Step2Page() {
             <select
               id="database"
               value={database}
-              onChange={(e) => {
-                setDatabase(e.target.value);
-                setErrors({});
-              }}
+              onChange={(e) => handleDatabaseChange(e.target.value)}
               className="w-full px-3 py-2 border rounded-md border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               {DATABASES.map((db) => (

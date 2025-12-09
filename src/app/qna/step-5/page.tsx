@@ -6,6 +6,8 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { AlertCircle } from 'lucide-react';
 import { useProjectStore } from '@/lib/store/projectStore';
 import { useValidationStore } from '@/lib/store/validationStore';
 import { validateStep5 } from '@/lib/validation/stepValidation';
@@ -14,11 +16,12 @@ import { useRouter } from 'next/navigation';
 export default function Step5Page() {
   const router = useRouter();
   const { project, addEntity } = useProjectStore();
-  const setStepError = useValidationStore((state) => state.setStepError);
+  const { setStepStatus, invalidateDependentSteps } = useValidationStore();
 
   const [entityName, setEntityName] = useState<string>('');
   const [description, setDescription] = useState<string>('');
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [showErrorAlert, setShowErrorAlert] = useState(false);
 
   const handleAddEntity = () => {
     const newErrors: string[] = [];
@@ -41,6 +44,7 @@ export default function Step5Page() {
       fields: [],
       relations: [],
     });
+    invalidateDependentSteps(5); // Mark steps 6-7 as warning
 
     setEntityName('');
     setDescription('');
@@ -56,19 +60,32 @@ export default function Step5Page() {
         errorMap[err.field] = err.message;
       });
       setErrors(errorMap);
-      setStepError(5, true);
-
-      const errorMessages = validation.errors.map((e) => e.message).join('\n');
-      alert(`Please fix the following errors:\n\n${errorMessages}`);
+      setStepStatus(5, 'invalid');
+      setShowErrorAlert(true);
       return;
     }
 
-    setStepError(5, false);
+    setStepStatus(5, 'valid');
+    setErrors({});
+    setShowErrorAlert(false);
     router.push('/qna/step-6');
   };
 
   return (
     <div className="space-y-6">
+      {showErrorAlert && (
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Validation Errors</AlertTitle>
+          <AlertDescription>
+            <ul className="mt-2 ml-2 list-disc space-y-1">
+              {Object.values(errors).map((error, index) => (
+                <li key={index}>{error}</li>
+              ))}
+            </ul>
+          </AlertDescription>
+        </Alert>
+      )}
       <Card>
         <CardHeader>
           <CardTitle>Data Entities</CardTitle>

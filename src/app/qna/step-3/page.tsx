@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { AlertCircle } from 'lucide-react';
 import { useProjectStore } from '@/lib/store/projectStore';
 import { useValidationStore } from '@/lib/store/validationStore';
 import { validateStep3 } from '@/lib/validation/stepValidation';
@@ -16,7 +18,7 @@ const ROLES = ['Admin', 'User', 'Guest', 'Moderator', 'Editor'];
 export default function Step3Page() {
   const router = useRouter();
   const { project, updateAuth } = useProjectStore();
-  const setStepError = useValidationStore((state) => state.setStepError);
+  const { setStepStatus, invalidateDependentSteps } = useValidationStore();
 
   const [enabled, setEnabled] = useState<boolean>(project.auth.enabled);
   const [methods, setMethods] = useState<string[]>(project.auth.methods);
@@ -27,11 +29,13 @@ export default function Step3Page() {
   const [rateLimiting, setRateLimiting] = useState<boolean>(project.auth.security.rateLimiting);
   const [twoFactorAuth, setTwoFactorAuth] = useState<boolean>(project.auth.security.twoFactorAuth);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [showErrorAlert, setShowErrorAlert] = useState(false);
 
   const toggleMethod = (method: string) => {
     setMethods((prev) =>
       prev.includes(method) ? prev.filter((m) => m !== method) : [...prev, method]
     );
+    invalidateDependentSteps(3); // Mark steps 4-7 as warning
     setErrors({});
   };
 
@@ -39,6 +43,7 @@ export default function Step3Page() {
     setRoles((prev) =>
       prev.includes(role) ? prev.filter((r) => r !== role) : [...prev, role]
     );
+    invalidateDependentSteps(3); // Mark steps 4-7 as warning
     setErrors({});
   };
 
@@ -51,15 +56,14 @@ export default function Step3Page() {
         errorMap[err.field] = err.message;
       });
       setErrors(errorMap);
-      setStepError(3, true);
-
-      const errorMessages = validation.errors.map((e) => e.message).join('\n');
-      alert(`Please fix the following errors:\n\n${errorMessages}`);
+      setStepStatus(3, 'invalid');
+      setShowErrorAlert(true);
       return;
     }
 
-    setStepError(3, false);
+    setStepStatus(3, 'valid');
     setErrors({});
+    setShowErrorAlert(false);
 
     updateAuth({
       enabled,
@@ -78,6 +82,19 @@ export default function Step3Page() {
 
   return (
     <div className="space-y-6">
+      {showErrorAlert && (
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Validation Errors</AlertTitle>
+          <AlertDescription>
+            <ul className="mt-2 ml-2 list-disc space-y-1">
+              {Object.values(errors).map((error, index) => (
+                <li key={index}>{error}</li>
+              ))}
+            </ul>
+          </AlertDescription>
+        </Alert>
+      )}
       <Card>
         <CardHeader>
           <CardTitle>Authentication & Security</CardTitle>
@@ -90,6 +107,7 @@ export default function Step3Page() {
               checked={enabled}
               onCheckedChange={(checked) => {
                 setEnabled(checked as boolean);
+                invalidateDependentSteps(3); // Mark steps 4-7 as warning
                 setErrors({});
               }}
             />
@@ -164,7 +182,10 @@ export default function Step3Page() {
                   <Checkbox
                     id="rate-limiting"
                     checked={rateLimiting}
-                    onCheckedChange={(checked) => setRateLimiting(checked as boolean)}
+                    onCheckedChange={(checked) => {
+                      setRateLimiting(checked as boolean);
+                      invalidateDependentSteps(3);
+                    }}
                   />
                   <Label htmlFor="rate-limiting" className="font-normal cursor-pointer">
                     Rate Limiting
@@ -174,7 +195,10 @@ export default function Step3Page() {
                   <Checkbox
                     id="two-factor"
                     checked={twoFactorAuth}
-                    onCheckedChange={(checked) => setTwoFactorAuth(checked as boolean)}
+                    onCheckedChange={(checked) => {
+                      setTwoFactorAuth(checked as boolean);
+                      invalidateDependentSteps(3);
+                    }}
                   />
                   <Label htmlFor="two-factor" className="font-normal cursor-pointer">
                     Two-Factor Authentication

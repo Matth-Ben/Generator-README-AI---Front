@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { AlertCircle } from 'lucide-react';
 import { useProjectStore } from '@/lib/store/projectStore';
 import { useValidationStore } from '@/lib/store/validationStore';
 import { validateStep6 } from '@/lib/validation/stepValidation';
@@ -16,12 +18,13 @@ const DOCUMENTATION_TYPES = ['swagger', 'postman', 'none'];
 export default function Step6Page() {
   const router = useRouter();
   const { project, updateApi } = useProjectStore();
-  const setStepError = useValidationStore((state) => state.setStepError);
+  const { setStepStatus, invalidateDependentSteps } = useValidationStore();
 
   const [apiType, setApiType] = useState<string>(project.api.type);
   const [documentationType, setDocumentationType] = useState<string>(project.api.documentation);
   const [basePath, setBasePath] = useState<string>('/api');
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [showErrorAlert, setShowErrorAlert] = useState(false);
 
   const handleNext = () => {
     const validation = validateStep6(apiType);
@@ -32,15 +35,14 @@ export default function Step6Page() {
         errorMap[err.field] = err.message;
       });
       setErrors(errorMap);
-      setStepError(6, true);
-
-      const errorMessages = validation.errors.map((e) => e.message).join('\n');
-      alert(`Please fix the following errors:\n\n${errorMessages}`);
+      setStepStatus(6, 'invalid');
+      setShowErrorAlert(true);
       return;
     }
 
-    setStepError(6, false);
+    setStepStatus(6, 'valid');
     setErrors({});
+    setShowErrorAlert(false);
 
     updateApi({
       type: apiType as 'rest' | 'graphql' | 'none',
@@ -53,6 +55,19 @@ export default function Step6Page() {
 
   return (
     <div className="space-y-6">
+      {showErrorAlert && (
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Validation Errors</AlertTitle>
+          <AlertDescription>
+            <ul className="mt-2 ml-2 list-disc space-y-1">
+              {Object.values(errors).map((error, index) => (
+                <li key={index}>{error}</li>
+              ))}
+            </ul>
+          </AlertDescription>
+        </Alert>
+      )}
       <Card>
         <CardHeader>
           <CardTitle>API Configuration</CardTitle>
@@ -67,6 +82,7 @@ export default function Step6Page() {
                   key={type}
                   onClick={() => {
                     setApiType(type);
+                    invalidateDependentSteps(6); // Mark step 7 as warning
                     setErrors({});
                   }}
                   className={`p-3 rounded border-2 transition capitalize ${
@@ -109,6 +125,7 @@ export default function Step6Page() {
                     key={doc}
                     onClick={() => {
                       setDocumentationType(doc);
+                      invalidateDependentSteps(6); // Mark step 7 as warning
                       setErrors({});
                     }}
                     className={`p-3 rounded border-2 transition capitalize ${

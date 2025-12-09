@@ -6,6 +6,7 @@
  */
 
 import { create } from 'zustand';
+import { persist, createJSONStorage, PersistStorage } from 'zustand/middleware';
 import {
   ProjectSpec,
   defaultProject,
@@ -63,8 +64,13 @@ interface ProjectStore {
   getProjectJSON: () => string;
 }
 
-export const useProjectStore = create<ProjectStore>((set, get) => ({
-  project: defaultProject,
+export const useProjectStore = create<
+  ProjectStore,
+  [['zustand/persist', ProjectStore]]
+>(
+  persist(
+    (set, get) => ({
+      project: defaultProject,
 
   updateMeta: (meta) => {
     set((state) => ({
@@ -233,4 +239,10 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
   getProjectJSON: () => {
     return JSON.stringify(get().project, null, 2);
   },
-}));
+    }),
+    {
+      name: 'project-store',
+      storage: createJSONStorage(() => localStorage),
+    }
+  )
+);
