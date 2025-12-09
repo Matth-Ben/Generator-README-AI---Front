@@ -1,33 +1,63 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Generator README AI - Frontend
 
-## Getting Started
+A modern Next.js frontend application for generating professional project documentation using AI. Users answer a series of structured questions, and GPT generates comprehensive README files.
 
-First, run the development server:
+## 📋 Features
+
+- 🎯 **Interactive Q&A Workflow** - 7-step questionnaire for complete project specification
+- 📝 **Real-time Preview** - See project definition as you fill forms
+- 🔍 **Conflict Detection** - Automatic validation of project configuration
+- 📊 **Test Planning** - Auto-generate comprehensive test plans
+- 💾 **State Management** - Zustand-based persistent project state
+- 📱 **Responsive Design** - Works seamlessly on desktop and mobile
+- 🎨 **Modern UI** - Tailwind CSS + clean component architecture
+
+## 🛠️ Tech Stack
+
+- **Framework**: Next.js 15+ (App Router)
+- **Language**: TypeScript (strict mode)
+- **Styling**: Tailwind CSS
+- **State**: Zustand
+- **Markdown**: react-markdown
+- **Dev Tools**: ESLint, Prettier, TypeScript
+
+## 🚀 Quick Start
 
 ```bash
+# Install dependencies
+npm install
+
+# Set environment variables
+echo "NEXT_PUBLIC_BACKEND_URL=http://localhost:3001" > .env.local
+
+# Start development server
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) to see the application.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 📖 Documentation
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+See [full documentation](./docs/README.md) for:
+- Project structure
+- Workflow steps
+- State management
+- Deployment guides
+- Contributing guidelines
 
-## Learn More
+## 🚢 Deployment
 
-To learn more about Next.js, take a look at the following resources:
+**Vercel** (recommended):
+```bash
+npm install -g vercel
+vercel
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+**Railway**, **Netlify**, **Fly.io** also supported.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## 📄 License
+
+MIT - See LICENSE file
 
 ## Deploy on Vercel
 
